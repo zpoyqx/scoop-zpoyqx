@@ -1,0 +1,37 @@
+name: Excavator
+
+on:
+  schedule:
+    # Runs daily at 02:00 UTC (10:00 CST)
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'Optional app name to update (leave empty for all apps)'
+        required: false
+        default: ''
+        type: string
+      force_update:
+        description: 'Force re-check and update even if already marked updated'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  excavate:
+    name: Excavate
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Excavate
+        uses: ScoopInstaller/GithubActions@main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SKIP_UPDATED: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
+          FORCE_UPDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_update && '1' || '' }}
+          APP: ${{ inputs.app || '*' }}

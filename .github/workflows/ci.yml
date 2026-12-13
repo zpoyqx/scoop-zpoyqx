@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    paths:
+      - 'bucket/**'
+  pull_request:
+    paths:
+      - 'bucket/**'
+
+jobs:
+  ci:
+    name: Validate Manifests
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test manifests
+        uses: ScoopInstaller/GithubActions@main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

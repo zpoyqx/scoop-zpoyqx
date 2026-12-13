@@ -1,0 +1,82 @@
+name: Add App from GitHub
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_url:
+        description: 'GitHub repository or release URL (or owner/repo)'
+        required: true
+        type: string
+      app_name:
+        description: 'Optional custom Scoop app name'
+        required: false
+        default: ''
+        type: string
+      asset_pattern:
+        description: 'Optional regex to match release asset filename'
+        required: false
+        default: ''
+        type: string
+      bin:
+        description: 'Optional executable filename or relative path'
+        required: false
+        default: ''
+        type: string
+      force:
+        description: 'Overwrite existing manifest if present'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  add-app:
+    name: Add App
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate Scoop manifest
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_REPO_URL: ${{ inputs.repo_url }}
+          INPUT_APP_NAME: ${{ inputs.app_name }}
+          INPUT_ASSET_PATTERN: ${{ inputs.asset_pattern }}
+          INPUT_BIN: ${{ inputs.bin }}
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          $params = @{
+            RepoUrl = $env:INPUT_REPO_URL
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_APP_NAME)) {
+            $params['Name'] = $env:INPUT_APP_NAME
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_ASSET_PATTERN)) {
+            $params['AssetPattern'] = $env:INPUT_ASSET_PATTERN
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_BIN)) {
+            $params['Bin'] = $env:INPUT_BIN
+          }
+          if ($env:INPUT_FORCE -eq 'true') {
+            $params['Force'] = $true
+          }
+          & ./bin/add-app.ps1 @params
+
+      - name: Commit and push manifest
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bucket/
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore(bucket): add or update manifest from GitHub"
+            git push origin HEAD:main
+          }
+          else {
+            Write-Host "No changes to commit."
+          }
