@@ -1,0 +1,22 @@
+{
+    "version": "1.5.29",
+    "description": "一个支持超分辨率的在线动漫弹幕APP。多平台，多番剧源，多弹幕，高清无广告。追番看番必备软件。",
+    "homepage": "https://anich.emmmm.eu.org",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Sle2p/AniCh/releases/download/1.5.29/anich-windows-1.5.29.zip",
+            "hash": "c091a5dbc8d11ad6b9a8c5a6c07f38b3d6be2cce2367c2868c5a1f5801b6daaf"
+        }
+    },
+    "bin": "anich.exe",
+    "checkver": {
+        "github": "https://github.com/Sle2p/AniCh"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Sle2p/AniCh/releases/download/$version/anich-windows-$version.zip"
+            }
+        }
+    }
+}
