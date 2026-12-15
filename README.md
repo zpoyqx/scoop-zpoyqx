@@ -35,10 +35,10 @@ pwsh ./bin/add-app.ps1 https://github.com/owner/repo -Name myapp -AssetPattern "
 
 ## 3. 自动更新与手动强制更新
 
-- **每日自动更新**：`.github/workflows/excavator.yml` 每天 UTC 02:00（北京时间 10:00）自动检测 `bucket/` 下所有应用的最新版本并提交到 `main` 分支。
+- **每日自动更新**：`.github/workflows/excavator.yml` 每天 UTC 02:17 与 14:17（北京时间 10:17 与 22:17，避开整点高峰双保险执行）自动检测 `bucket/` 下所有应用的最新版本并提交到 `main` 分支。
 - **手动强制更新**：进入仓库 **Actions -> Excavator -> Run workflow**：
-  - `app` 留空更新全部应用，或填写单个应用名（如 `jq`）仅更新该应用。
-  - 勾选 `force_update`（默认开启）可强制重新检测并刷新 manifest。
+  - 勾选 `force_update`（默认开启）时，会通过 `SPECIAL_SNOWFLAKES` 触发 `checkver -ForceUpdate` 强制重新检测并刷新 manifest。
+  - `app` 留空表示强制更新全部应用（`*`），填写单个应用名（如 `anich`）表示仅强制更新该应用。
 
 ## 4. 首次推送到 GitHub 后的必做配置
 

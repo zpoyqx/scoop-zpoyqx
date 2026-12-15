@@ -2,12 +2,12 @@ name: Excavator
 
 on:
   schedule:
-    # Runs daily at 02:00 UTC (10:00 CST)
-    - cron: '0 2 * * *'
+    # Runs twice daily at 02:17 & 14:17 UTC (10:17 & 22:17 CST), avoiding :00 congestion
+    - cron: '17 2,14 * * *'
   workflow_dispatch:
     inputs:
       app:
-        description: 'Optional app name to update (leave empty for all apps)'
+        description: 'Optional app name to force-update when force_update is enabled (empty = all apps)'
         required: false
         default: ''
         type: string
@@ -33,5 +33,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SKIP_UPDATED: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
-          FORCE_UPDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_update && '1' || '' }}
-          APP: ${{ inputs.app || '*' }}
+          SPECIAL_SNOWFLAKES: ${{ github.event_name == 'workflow_dispatch' && inputs.force_update && (inputs.app || '*') || '' }}
