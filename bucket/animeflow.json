@@ -10,6 +10,12 @@
         }
     },
     "bin": "AnimeFlow.exe",
+    "shortcuts": [
+        [
+            "AnimeFlow.exe",
+            "AnimeFlow"
+        ]
+    ],
     "checkver": {
         "github": "https://github.com/openAnimeFlow/AnimeFlow"
     },

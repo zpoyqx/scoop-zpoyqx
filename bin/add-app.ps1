@@ -4,6 +4,8 @@ param(
     [string]$Name,
     [string]$AssetPattern,
     [string]$Bin,
+    [string]$ShortcutName,
+    [switch]$NoShortcut,
     [switch]$Force
 )
 
@@ -321,7 +323,9 @@ function Build-ScoopManifest {
         [string]$License,
         [Parameter(Mandatory)]
         [System.Collections.IDictionary]$ArchEntries,
-        [string]$Bin
+        [string]$Bin,
+        [string]$ShortcutName,
+        [switch]$NoShortcut
     )
 
     $resolvedHomepage = if (-not [string]::IsNullOrWhiteSpace($Homepage) -and $Homepage.Trim() -match '^https?://') {
@@ -385,22 +389,32 @@ function Build-ScoopManifest {
 
     $manifest['architecture'] = $archBlock
 
+    $resolvedBin = $null
     if (-not [string]::IsNullOrWhiteSpace($Bin)) {
-        $manifest['bin'] = $Bin
+        $resolvedBin = $Bin
     }
     elseif ($isStandaloneExe) {
-        $manifest['bin'] = "$AppName.exe"
+        $resolvedBin = "$AppName.exe"
     }
     else {
-        $detectedBin = $null
         foreach ($archKey in $ArchEntries.Keys) {
             if (-not [string]::IsNullOrWhiteSpace($ArchEntries[$archKey].DetectedBin)) {
-                $detectedBin = $ArchEntries[$archKey].DetectedBin
+                $resolvedBin = $ArchEntries[$archKey].DetectedBin
                 break
             }
         }
-        if ($detectedBin) {
-            $manifest['bin'] = $detectedBin
+    }
+
+    if ($resolvedBin) {
+        $manifest['bin'] = $resolvedBin
+        if (-not $NoShortcut) {
+            $resolvedShortcutName = if (-not [string]::IsNullOrWhiteSpace($ShortcutName)) {
+                $ShortcutName.Trim()
+            }
+            else {
+                $AppName
+            }
+            $manifest['shortcuts'] = [object[]]@(, [string[]]@($resolvedBin, $resolvedShortcutName))
         }
     }
 
@@ -451,6 +465,8 @@ function Invoke-AddAppMain {
         [string]$Name,
         [string]$AssetPattern,
         [string]$Bin,
+        [string]$ShortcutName,
+        [switch]$NoShortcut,
         [switch]$Force
     )
 
@@ -567,6 +583,16 @@ function Invoke-AddAppMain {
         }
     }
 
+    $resolvedShortcutName = if (-not [string]::IsNullOrWhiteSpace($ShortcutName)) {
+        $ShortcutName.Trim()
+    }
+    elseif (-not [string]::IsNullOrWhiteSpace($Name)) {
+        $Name.Trim()
+    }
+    else {
+        $parsed.Repo
+    }
+
     $licenseId = if ($repoInfo.license -and $repoInfo.license.spdx_id) { [string]$repoInfo.license.spdx_id } else { '' }
     $manifest = Build-ScoopManifest `
         -AppName $appName `
@@ -576,7 +602,9 @@ function Invoke-AddAppMain {
         -Homepage ([string]$repoInfo.homepage) `
         -License $licenseId `
         -ArchEntries $archEntries `
-        -Bin $Bin
+        -Bin $Bin `
+        -ShortcutName $resolvedShortcutName `
+        -NoShortcut:$NoShortcut
 
     $jsonText = Format-ScoopJson -Object $manifest
     $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
@@ -589,5 +617,5 @@ function Invoke-AddAppMain {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    Invoke-AddAppMain -RepoUrl $RepoUrl -Name $Name -AssetPattern $AssetPattern -Bin $Bin -Force:$Force
+    Invoke-AddAppMain -RepoUrl $RepoUrl -Name $Name -AssetPattern $AssetPattern -Bin $Bin -ShortcutName $ShortcutName -NoShortcut:$NoShortcut -Force:$Force
 }

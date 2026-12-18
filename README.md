@@ -21,11 +21,12 @@ scoop install my-bucket/<应用名>
 # 直接传入 GitHub 仓库链接、Release 链接或 owner/repo
 pwsh ./bin/add-app.ps1 https://github.com/jqlang/jq
 
-# 可选参数：自定义应用名 / 正则筛选资产 / 指定可执行文件 / 覆盖已有配置
-pwsh ./bin/add-app.ps1 https://github.com/owner/repo -Name myapp -AssetPattern "win64.*\.zip$" -Bin "myapp.exe" -Force
+# 可选参数：自定义应用名 / 正则筛选资产 / 指定可执行文件 / 自定义或跳过开始菜单快捷方式 / 覆盖已有配置
+pwsh ./bin/add-app.ps1 https://github.com/owner/repo -Name myapp -AssetPattern "win64.*\.zip$" -Bin "myapp.exe" -ShortcutName "My App" -Force
+# 如无需创建开始菜单快捷方式，可传 -NoShortcut
 ```
 
-> 提示：若遇到 GitHub API 匿名限流（60 次/小时），可在运行前设置环境变量 `$env:GITHUB_TOKEN = "<your_token>"`。
+> 提示：默认会为检测到的可执行文件自动生成 Scoop `shortcuts`（开始菜单快捷方式）；若遇到 GitHub API 匿名限流（60 次/小时），可在运行前设置环境变量 `$env:GITHUB_TOKEN = "<your_token>"`。
 
 ### 方式 B：GitHub 网页端一键添加
 

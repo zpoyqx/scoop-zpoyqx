@@ -166,6 +166,16 @@ Assert-True (-not $mZip.Contains('license')) 'NOASSERTION license is omitted'
 Assert-Equal $mZip.architecture['64bit'].extract_dir 'demo-1.0.0' 'Include extract_dir on zip arch'
 Assert-Equal $mZip.autoupdate.architecture['64bit'].extract_dir 'demo-$version' 'Template extract_dir in autoupdate'
 
+# 8. Start Menu shortcuts generation and -NoShortcut
+$mShortcut = Build-ScoopManifest -AppName 'demo' -Version '1.0.0' -RepoUrl 'https://github.com/o/DemoApp' -Description 'Demo' -Homepage '' -License 'MIT' -ArchEntries $zipArch -ShortcutName 'DemoApp'
+$parsedShortcut = (Format-ScoopJson -Object $mShortcut) | ConvertFrom-Json
+Assert-Equal $parsedShortcut.shortcuts.Count 1 'Emit single shortcuts entry'
+Assert-Equal $parsedShortcut.shortcuts[0][0] 'demo.exe' 'Shortcut target matches bin'
+Assert-Equal $parsedShortcut.shortcuts[0][1] 'DemoApp' 'Shortcut display name matches ShortcutName'
+
+$mNoShortcut = Build-ScoopManifest -AppName 'demo' -Version '1.0.0' -RepoUrl 'https://github.com/o/DemoApp' -Description 'Demo' -Homepage '' -License 'MIT' -ArchEntries $zipArch -NoShortcut
+Assert-True (-not $mNoShortcut.Contains('shortcuts')) 'Omit shortcuts when -NoShortcut is set'
+
 Write-Host ""
 Write-Host "Tests completed: $($script:passed) passed, $($script:failed) failed."
 if ($script:failed -gt 0) {

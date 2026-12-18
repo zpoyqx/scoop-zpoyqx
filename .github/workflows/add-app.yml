@@ -22,6 +22,16 @@ on:
         required: false
         default: ''
         type: string
+      create_shortcut:
+        description: 'Create Start Menu shortcut'
+        required: false
+        default: true
+        type: boolean
+      shortcut_name:
+        description: 'Optional custom Start Menu shortcut name'
+        required: false
+        default: ''
+        type: string
       force:
         description: 'Overwrite existing manifest if present'
         required: false
@@ -47,6 +57,8 @@ jobs:
           INPUT_APP_NAME: ${{ inputs.app_name }}
           INPUT_ASSET_PATTERN: ${{ inputs.asset_pattern }}
           INPUT_BIN: ${{ inputs.bin }}
+          INPUT_CREATE_SHORTCUT: ${{ inputs.create_shortcut }}
+          INPUT_SHORTCUT_NAME: ${{ inputs.shortcut_name }}
           INPUT_FORCE: ${{ inputs.force }}
         run: |
           $params = @{
@@ -60,6 +72,12 @@ jobs:
           }
           if (-not [string]::IsNullOrWhiteSpace($env:INPUT_BIN)) {
             $params['Bin'] = $env:INPUT_BIN
+          }
+          if ($env:INPUT_CREATE_SHORTCUT -eq 'false') {
+            $params['NoShortcut'] = $true
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_SHORTCUT_NAME)) {
+            $params['ShortcutName'] = $env:INPUT_SHORTCUT_NAME
           }
           if ($env:INPUT_FORCE -eq 'true') {
             $params['Force'] = $true

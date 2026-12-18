@@ -9,6 +9,12 @@
         }
     },
     "bin": "anich.exe",
+    "shortcuts": [
+        [
+            "anich.exe",
+            "AniCh"
+        ]
+    ],
     "checkver": {
         "github": "https://github.com/Sle2p/AniCh"
     },
