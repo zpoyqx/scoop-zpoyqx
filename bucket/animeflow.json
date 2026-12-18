@@ -1,0 +1,23 @@
+{
+    "version": "2.8.1",
+    "description": "跨平台看番 、追番软件,对接Bangumi服务同步用户收藏数据,对接弹弹Play提供弹幕体验，为您提供流畅的观影体验",
+    "homepage": "https://ligg.top",
+    "license": "AGPL-3.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/openAnimeFlow/AnimeFlow/releases/download/v2.8.1/AnimeFlow-windows-2.8.1.zip",
+            "hash": "0c73f93a22b0ad3e9d4852b4d10b84945fa085cbc39f53ccaec01e95ff87168d"
+        }
+    },
+    "bin": "AnimeFlow.exe",
+    "checkver": {
+        "github": "https://github.com/openAnimeFlow/AnimeFlow"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/openAnimeFlow/AnimeFlow/releases/download/v$version/AnimeFlow-windows-$version.zip"
+            }
+        }
+    }
+}
