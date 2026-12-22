@@ -176,6 +176,27 @@ Assert-Equal $parsedShortcut.shortcuts[0][1] 'DemoApp' 'Shortcut display name ma
 $mNoShortcut = Build-ScoopManifest -AppName 'demo' -Version '1.0.0' -RepoUrl 'https://github.com/o/DemoApp' -Description 'Demo' -Homepage '' -License 'MIT' -ArchEntries $zipArch -NoShortcut
 Assert-True (-not $mNoShortcut.Contains('shortcuts')) 'Omit shortcuts when -NoShortcut is set'
 
+# 9. Persist parameter handling
+$mPersistSingle = Build-ScoopManifest -AppName 'demo' -Version '1.0.0' -RepoUrl 'https://github.com/o/DemoApp' -Description 'Demo' -Homepage '' -License 'MIT' -ArchEntries $zipArch -Persist 'data'
+$parsedPersistSingle = (Format-ScoopJson -Object $mPersistSingle) | ConvertFrom-Json
+Assert-Equal $parsedPersistSingle.persist 'data' 'Single persist value serializes as string'
+
+$mPersistCsv = Build-ScoopManifest -AppName 'demo' -Version '1.0.0' -RepoUrl 'https://github.com/o/DemoApp' -Description 'Demo' -Homepage '' -License 'MIT' -ArchEntries $zipArch -Persist 'data, config.json'
+$parsedPersistCsv = (Format-ScoopJson -Object $mPersistCsv) | ConvertFrom-Json
+Assert-Equal $parsedPersistCsv.persist.Count 2 'Comma-separated persist serializes as 2-element array'
+Assert-Equal $parsedPersistCsv.persist[0] 'data' 'First CSV persist item matches'
+Assert-Equal $parsedPersistCsv.persist[1] 'config.json' 'Second CSV persist item matches'
+
+$mPersistArr = Build-ScoopManifest -AppName 'demo' -Version '1.0.0' -RepoUrl 'https://github.com/o/DemoApp' -Description 'Demo' -Homepage '' -License 'MIT' -ArchEntries $zipArch -Persist @('data', 'config.json')
+$parsedPersistArr = (Format-ScoopJson -Object $mPersistArr) | ConvertFrom-Json
+Assert-Equal $parsedPersistArr.persist.Count 2 'Array persist serializes as 2-element array'
+Assert-Equal $parsedPersistArr.persist[0] 'data' 'First array persist item matches'
+Assert-Equal $parsedPersistArr.persist[1] 'config.json' 'Second array persist item matches'
+
+$mPersistEmpty = Build-ScoopManifest -AppName 'demo' -Version '1.0.0' -RepoUrl 'https://github.com/o/DemoApp' -Description 'Demo' -Homepage '' -License 'MIT' -ArchEntries $zipArch -Persist '   '
+Assert-True (-not $mPersistEmpty.Contains('persist')) 'Whitespace persist is omitted'
+Assert-True (-not $mZip.Contains('persist')) 'Omitted persist is not included'
+
 Write-Host ""
 Write-Host "Tests completed: $($script:passed) passed, $($script:failed) failed."
 if ($script:failed -gt 0) {

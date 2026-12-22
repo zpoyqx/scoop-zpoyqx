@@ -22,6 +22,11 @@ on:
         required: false
         default: ''
         type: string
+      persist:
+        description: 'Optional files/folders to persist across updates (comma-separated, e.g. data,config.json)'
+        required: false
+        default: ''
+        type: string
       create_shortcut:
         description: 'Create Start Menu shortcut'
         required: false
@@ -57,6 +62,7 @@ jobs:
           INPUT_APP_NAME: ${{ inputs.app_name }}
           INPUT_ASSET_PATTERN: ${{ inputs.asset_pattern }}
           INPUT_BIN: ${{ inputs.bin }}
+          INPUT_PERSIST: ${{ inputs.persist }}
           INPUT_CREATE_SHORTCUT: ${{ inputs.create_shortcut }}
           INPUT_SHORTCUT_NAME: ${{ inputs.shortcut_name }}
           INPUT_FORCE: ${{ inputs.force }}
@@ -72,6 +78,9 @@ jobs:
           }
           if (-not [string]::IsNullOrWhiteSpace($env:INPUT_BIN)) {
             $params['Bin'] = $env:INPUT_BIN
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_PERSIST)) {
+            $params['Persist'] = $env:INPUT_PERSIST
           }
           if ($env:INPUT_CREATE_SHORTCUT -eq 'false') {
             $params['NoShortcut'] = $true

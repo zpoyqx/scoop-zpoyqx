@@ -4,6 +4,7 @@ param(
     [string]$Name,
     [string]$AssetPattern,
     [string]$Bin,
+    [string[]]$Persist,
     [string]$ShortcutName,
     [switch]$NoShortcut,
     [switch]$Force
@@ -306,6 +307,26 @@ function Inspect-ZipArchive {
     }
 }
 
+function Resolve-PersistItems {
+    param([string[]]$Persist)
+
+    $items = [System.Collections.Generic.List[string]]::new()
+    if ($Persist) {
+        foreach ($entry in $Persist) {
+            if ([string]::IsNullOrWhiteSpace($entry)) {
+                continue
+            }
+            foreach ($part in ($entry -split '[,;\r\n]+')) {
+                $trimmed = $part.Trim()
+                if ($trimmed) {
+                    $items.Add($trimmed)
+                }
+            }
+        }
+    }
+    return , $items.ToArray()
+}
+
 function Build-ScoopManifest {
     <#
     .SYNOPSIS
@@ -324,6 +345,7 @@ function Build-ScoopManifest {
         [Parameter(Mandatory)]
         [System.Collections.IDictionary]$ArchEntries,
         [string]$Bin,
+        [string[]]$Persist,
         [string]$ShortcutName,
         [switch]$NoShortcut
     )
@@ -418,6 +440,14 @@ function Build-ScoopManifest {
         }
     }
 
+    $persistItems = Resolve-PersistItems -Persist $Persist
+    if ($persistItems.Count -eq 1) {
+        $manifest['persist'] = $persistItems[0]
+    }
+    elseif ($persistItems.Count -gt 1) {
+        $manifest['persist'] = [string[]]$persistItems
+    }
+
     if ($resolvedHomepage -eq $RepoUrl.TrimEnd('/')) {
         $manifest['checkver'] = 'github'
     }
@@ -465,6 +495,7 @@ function Invoke-AddAppMain {
         [string]$Name,
         [string]$AssetPattern,
         [string]$Bin,
+        [string[]]$Persist,
         [string]$ShortcutName,
         [switch]$NoShortcut,
         [switch]$Force
@@ -603,6 +634,7 @@ function Invoke-AddAppMain {
         -License $licenseId `
         -ArchEntries $archEntries `
         -Bin $Bin `
+        -Persist $Persist `
         -ShortcutName $resolvedShortcutName `
         -NoShortcut:$NoShortcut
 
@@ -617,5 +649,5 @@ function Invoke-AddAppMain {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    Invoke-AddAppMain -RepoUrl $RepoUrl -Name $Name -AssetPattern $AssetPattern -Bin $Bin -ShortcutName $ShortcutName -NoShortcut:$NoShortcut -Force:$Force
+    Invoke-AddAppMain -RepoUrl $RepoUrl -Name $Name -AssetPattern $AssetPattern -Bin $Bin -Persist $Persist -ShortcutName $ShortcutName -NoShortcut:$NoShortcut -Force:$Force
 }
