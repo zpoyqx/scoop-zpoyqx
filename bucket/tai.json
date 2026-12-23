@@ -1,0 +1,33 @@
+{
+    "version": "2.4.0",
+    "description": "在Windows上统计软件使用时长和网站浏览时长",
+    "homepage": "https://github.com/woijfwefw/Tai",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/woijfwefw/Tai/releases/download/v2.4.0/Tai_2.4.0_x64_portable.zip",
+            "hash": "f2fb61d199434807519af2dcce53f77ccdb51e0f9a8546b622adf34defc29e4d",
+            "extract_dir": "Tai"
+        }
+    },
+    "bin": "tai-app.exe",
+    "shortcuts": [
+        [
+            "tai-app.exe",
+            "tai"
+        ]
+    ],
+    "persist": [
+        "AppIcons",
+        "Data",
+        "Log"
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/woijfwefw/Tai/releases/download/v$version/Tai_$version_x64_portable.zip"
+            }
+        }
+    }
+}
