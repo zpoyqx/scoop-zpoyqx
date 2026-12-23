@@ -1,0 +1,27 @@
+{
+    "version": "2.3.1",
+    "description": "Same drop, standalone & ultra-light — native Xiaomi HyperConnect file transfer (50-60 MB/s) & clipboard sync on Windows & Linux in pure Rust, zero official binaries (~22 MB RAM). ｜ 同样的互传，彻底独立更轻盈 — 纯 Rust 原生双向互传（实测 50-60 MB/s）与剪贴板同步，零原厂依赖，常驻仅 ~22 MB。",
+    "homepage": "https://github.com/Aurum807/mi-hyperconnect-lite",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Aurum807/mi-hyperconnect-lite/releases/download/v2.3.1/mi-hyperconnect-win64.zip",
+            "hash": "65c8cf87cafc6e11aa7341957a299d6b1bcd5d2622f88e742e4c02cd430a7a7c"
+        }
+    },
+    "bin": "mi-hyperconnect.exe",
+    "shortcuts": [
+        [
+            "mi-hyperconnect.exe",
+            "mi-connect"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Aurum807/mi-hyperconnect-lite/releases/download/v$version/mi-hyperconnect-win64.zip"
+            }
+        }
+    }
+}
