@@ -1,0 +1,78 @@
+name: Remove App from Bucket
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_names:
+        description: 'App name(s) to remove from bucket/ (comma-separated, with or without .json, e.g. anich,tai)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  remove-app:
+    name: Remove App
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Remove manifest(s)
+        shell: pwsh
+        env:
+          INPUT_APP_NAMES: ${{ inputs.app_names }}
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+
+          $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+          $apps = [System.Collections.Generic.List[string]]::new()
+
+          foreach ($part in ($env:INPUT_APP_NAMES -split '[,;\r\n]+')) {
+            $name = $part.Trim()
+            if (-not $name) {
+              continue
+            }
+            $name = $name -replace '(?i)\.json$', ''
+            if ($name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
+              throw "Invalid app name '$part'. Use letters, digits, '.', '_', or '-' (no paths or wildcards)."
+            }
+            if ($seen.Add($name)) {
+              $apps.Add($name)
+            }
+          }
+
+          if ($apps.Count -eq 0) {
+            throw "No app names provided."
+          }
+
+          $missing = @($apps | Where-Object { -not (Test-Path -LiteralPath "bucket/$_.json" -PathType Leaf) })
+          if ($missing.Count -gt 0) {
+            $available = @(Get-ChildItem -LiteralPath 'bucket' -Filter '*.json' -File | Sort-Object Name | ForEach-Object { $_.BaseName }) -join ', '
+            throw "Manifest(s) not found in bucket/: $($missing -join ', '). Available apps: $available"
+          }
+
+          foreach ($app in $apps) {
+            git rm -- "bucket/$app.json"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to remove bucket/$app.json"
+            }
+          }
+
+          "REMOVED_APPS=$($apps -join ', ')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Commit and push removal
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore(bucket): remove $($env:REMOVED_APPS)"
+            git push origin HEAD:main
+          }
+          else {
+            Write-Host "No changes to commit."
+          }

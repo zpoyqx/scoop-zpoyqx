@@ -34,6 +34,12 @@ pwsh ./bin/add-app.ps1 https://github.com/owner/repo -Name myapp -AssetPattern "
 2. 点击 **Run workflow**，粘贴 GitHub 链接（其他字段按需选填）。
 3. 工作流会自动生成 `bucket/<app>.json` 并直接提交到 `main` 分支。
 
+### 删除不需要的应用
+
+1. 打开仓库的 **Actions** 页面，选择 **Remove App from Bucket**。
+2. 点击 **Run workflow**，填入要删除的应用名（支持单个或逗号分隔批量删除，带或不带 `.json` 后缀均可，如 `anich,tai`）。
+3. 工作流会校验名称与文件存在性后执行 `git rm` 并提交推送到 `main` 分支。
+
 ## 3. 自动更新与手动强制更新
 
 - **每日自动更新**：`.github/workflows/excavator.yml` 每天 UTC 02:17 与 14:17（北京时间 10:17 与 22:17，避开整点高峰双保险执行）自动检测 `bucket/` 下所有应用的最新版本并提交到 `main` 分支。
