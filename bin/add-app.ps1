@@ -111,7 +111,7 @@ function Get-AssetScore {
     if ($lower -match '(?:^|[^a-z0-9])(win|windows|win64|msvc)(?:[^a-z0-9]|$)') {
         $score += 25
     }
-    if ($Arch -eq '64bit' -and $lower -match '(?:^|[^a-z0-9])(x64|amd64|x86_64|win64)(?:[^a-z0-9]|$)') {
+    if ($Arch -eq '64bit' -and $lower -match '(?:^|[^a-z0-9])(x86_64|x86-64|x64|amd64|win64)(?:[^a-z0-9]|$)') {
         $score += 20
     }
     if ($lower -match '(?:^|[^a-z0-9])portable(?:[^a-z0-9]|$)') {
@@ -169,6 +169,9 @@ function Select-WindowsAssets {
         $arch = $null
         if ($lower -match '(?:^|[^a-z0-9])(arm64|aarch64)(?:[^a-z0-9]|$)') {
             $arch = 'arm64'
+        }
+        elseif ($lower -match '(?:^|[^a-z0-9])(x86_64|x86-64|x64|amd64|win64)(?:[^a-z0-9]|$)') {
+            $arch = '64bit'
         }
         elseif ($lower -match '(?:^|[^a-z0-9])(x86|386|i386|i686|win32|ia32|armv7|arm32|arm)(?:[^a-z0-9]|$)') {
             continue
@@ -307,6 +310,65 @@ function Inspect-ZipArchive {
     }
 }
 
+function Inspect-SevenZipArchive {
+    <#
+    .SYNOPSIS
+        Inspect a 7z archive or NSIS installer using 7z CLI to confirm extractability and detect executable binary.
+    #>
+    param(
+        [Parameter(Mandatory)]
+        [string]$ArchivePath,
+        [Parameter(Mandatory)]
+        [string]$AppName
+    )
+
+    $sevenZip = Get-Command 7z -ErrorAction SilentlyContinue
+    if (-not $sevenZip) {
+        return $null
+    }
+
+    $output = & $sevenZip.Source l -slt -- $ArchivePath 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        return $null
+    }
+
+    $inEntries = $false
+    $exePaths = [System.Collections.Generic.List[string]]::new()
+    foreach ($line in $output) {
+        if (-not $inEntries) {
+            if ($line -eq '----------') {
+                $inEntries = $true
+            }
+            continue
+        }
+        if ($line -match '^Path = (.+)$') {
+            $norm = $Matches[1].Replace('\', '/').TrimStart('/')
+            if ($norm -imatch '\.exe$' -and
+                $norm -notmatch '(?i)^\$(PLUGINSDIR|R\d+|TEMP)/' -and
+                $norm -notmatch '(?i)(^|/)uninst(all)?[^/]*\.exe$') {
+                $exePaths.Add($norm)
+            }
+        }
+    }
+
+    $detectedBin = $null
+    if ($exePaths.Count -gt 0) {
+        $expectedExe = "$AppName.exe"
+        $exact = $exePaths | Where-Object { [System.IO.Path]::GetFileName($_) -ieq $expectedExe } | Select-Object -First 1
+        if ($exact) {
+            $detectedBin = $exact
+        }
+        elseif ($exePaths.Count -eq 1) {
+            $detectedBin = $exePaths[0]
+        }
+    }
+
+    return [pscustomobject]@{
+        IsExtractable = $true
+        Bin           = $detectedBin
+    }
+}
+
 function Resolve-PersistItems {
     param([string[]]$Persist)
 
@@ -380,9 +442,18 @@ function Build-ScoopManifest {
         $url = [string]$item.Url
         $autoUrl = [string]$item.AutoupdateUrl
 
-        if ($item.Extension -eq '.exe') {
-            $isStandaloneExe = $true
+        $fragment = $null
+        if ($null -ne $item.PSObject.Properties['UrlFragment']) {
+            $fragment = [string]$item.UrlFragment
+        }
+        elseif ($item.Extension -eq '.exe') {
             $fragment = "#/$AppName.exe"
+        }
+
+        if (-not [string]::IsNullOrWhiteSpace($fragment)) {
+            if ($item.Extension -eq '.exe' -and $fragment -eq "#/$AppName.exe") {
+                $isStandaloneExe = $true
+            }
             if (-not $url.EndsWith($fragment)) {
                 $url = "$url$fragment"
             }
@@ -583,6 +654,8 @@ function Invoke-AddAppMain {
             $sha256 = (Get-FileHash -Path $localFile -Algorithm SHA256).Hash.ToLowerInvariant()
             $extractDir = $null
             $detectedBin = $null
+            $urlFragment = $null
+            $isInstallerExe = ($candidate.Extension -eq '.exe') -and ($candidate.Name.ToLowerInvariant() -match '(?:^|[^a-z0-9])(setup|installer|install|nsis)(?:[^a-z0-9]|$)')
 
             if ($candidate.Extension -eq '.zip') {
                 $zipInfo = Inspect-ZipArchive -ZipPath $localFile -AppName $appName
@@ -592,7 +665,33 @@ function Invoke-AddAppMain {
                     $needsManualBinReview = $true
                 }
             }
-            elseif ($candidate.Extension -ne '.exe' -and [string]::IsNullOrWhiteSpace($Bin)) {
+            elseif ($isInstallerExe) {
+                $szInfo = Inspect-SevenZipArchive -ArchivePath $localFile -AppName $appName
+                if ($szInfo -and $szInfo.IsExtractable) {
+                    $urlFragment = '#/dl.7z'
+                    $detectedBin = $szInfo.Bin
+                    if (-not $detectedBin -and [string]::IsNullOrWhiteSpace($Bin)) {
+                        $needsManualBinReview = $true
+                    }
+                }
+                else {
+                    Write-Warning "Asset '$($candidate.Name)' appears to be an installer that 7z cannot inspect/extract (e.g. Inno Setup). Please review the generated manifest manually."
+                    $urlFragment = "#/$appName.exe"
+                }
+            }
+            elseif ($candidate.Extension -eq '.7z') {
+                $szInfo = Inspect-SevenZipArchive -ArchivePath $localFile -AppName $appName
+                if ($szInfo) {
+                    $detectedBin = $szInfo.Bin
+                }
+                if (-not $detectedBin -and [string]::IsNullOrWhiteSpace($Bin)) {
+                    $needsManualBinReview = $true
+                }
+            }
+            elseif ($candidate.Extension -eq '.exe') {
+                $urlFragment = "#/$appName.exe"
+            }
+            elseif ([string]::IsNullOrWhiteSpace($Bin)) {
                 $needsManualBinReview = $true
             }
 
@@ -605,6 +704,7 @@ function Invoke-AddAppMain {
                 Extension     = $candidate.Extension
                 ExtractDir    = $extractDir
                 DetectedBin   = $detectedBin
+                UrlFragment   = $urlFragment
             }
         }
     }
