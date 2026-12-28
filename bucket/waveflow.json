@@ -1,0 +1,29 @@
+{
+    "version": "2.6.0",
+    "description": "🌊 WaveFlow — a local-first music player for Windows, macOS & Linux. Hi-Res audio, AutoMix, word-synced lyrics, smart playlists, beautiful themes and plugins. No account or subscription.",
+    "homepage": "https://waveflow.app",
+    "license": "GPL-3.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/InstaZDLL/WaveFlow/releases/download/v2.6.0/WaveFlow_2.6.0_windows-x86_64-setup.exe#/dl.7z",
+            "hash": "d4eb52b63995e36db77967ba0e5831bd950f8b8b1b3e59496843a69a71d92f72"
+        }
+    },
+    "bin": "waveflow.exe",
+    "shortcuts": [
+        [
+            "waveflow.exe",
+            "WaveFlow"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/InstaZDLL/WaveFlow"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/InstaZDLL/WaveFlow/releases/download/v$version/WaveFlow_$version_windows-x86_64-setup.exe#/dl.7z"
+            }
+        }
+    }
+}
