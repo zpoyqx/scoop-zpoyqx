@@ -197,6 +197,44 @@ $mPersistEmpty = Build-ScoopManifest -AppName 'demo' -Version '1.0.0' -RepoUrl '
 Assert-True (-not $mPersistEmpty.Contains('persist')) 'Whitespace persist is omitted'
 Assert-True (-not $mZip.Contains('persist')) 'Omitted persist is not included'
 
+# 10. x86_64 / x86-64 architecture matching and NSIS setup.exe (#/dl.7z)
+$waveFlowAssets = @(
+    [pscustomobject]@{ name = 'WaveFlow_2.6.0_linux-x86_64.AppImage'; browser_download_url = 'https://example.com/linux' },
+    [pscustomobject]@{ name = 'WaveFlow_2.6.0_macos-universal.app.tar.gz'; browser_download_url = 'https://example.com/mac' },
+    [pscustomobject]@{ name = 'WaveFlow_2.6.0_windows-x86_64-setup.exe'; browser_download_url = 'https://example.com/setup' },
+    [pscustomobject]@{ name = 'WaveFlow_2.6.0_windows-x86_64-setup.exe.sig'; browser_download_url = 'https://example.com/sig' },
+    [pscustomobject]@{ name = 'WaveFlow_2.6.0_windows-x86_64.msi'; browser_download_url = 'https://example.com/msi' }
+)
+$wfSelected = Select-WindowsAssets -Assets $waveFlowAssets
+Assert-True ($wfSelected.Contains('64bit')) 'Select x86_64 Windows setup.exe as 64bit'
+Assert-Equal $wfSelected['64bit'].Name 'WaveFlow_2.6.0_windows-x86_64-setup.exe' 'Do not drop x86_64 as 32-bit x86'
+
+$x86HyphenAssets = @(
+    [pscustomobject]@{ name = 'tool-1.0.0-win-x86-64.zip'; browser_download_url = 'https://example.com/win64' },
+    [pscustomobject]@{ name = 'tool-1.0.0-win-x86.zip'; browser_download_url = 'https://example.com/win32' }
+)
+$x86HyphenSelected = Select-WindowsAssets -Assets $x86HyphenAssets
+Assert-Equal $x86HyphenSelected['64bit'].Name 'tool-1.0.0-win-x86-64.zip' 'Accept x86-64 as 64bit'
+
+$nsisArch = [ordered]@{
+    '64bit' = [pscustomobject]@{
+        Url           = 'https://github.com/InstaZDLL/WaveFlow/releases/download/v2.6.0/WaveFlow_2.6.0_windows-x86_64-setup.exe'
+        AutoupdateUrl = 'https://github.com/InstaZDLL/WaveFlow/releases/download/v$version/WaveFlow_$version_windows-x86_64-setup.exe'
+        Hash          = 'c' * 64
+        Extension     = '.exe'
+        ExtractDir    = $null
+        DetectedBin   = 'WaveFlow.exe'
+        UrlFragment   = '#/dl.7z'
+    }
+}
+$mNsis = Build-ScoopManifest -AppName 'waveflow' -Version '2.6.0' -RepoUrl 'https://github.com/InstaZDLL/WaveFlow' -Description 'WaveFlow' -Homepage '' -License 'MIT' -ArchEntries $nsisArch -ShortcutName 'WaveFlow'
+$parsedNsis = (Format-ScoopJson -Object $mNsis) | ConvertFrom-Json
+Assert-Equal $parsedNsis.architecture.'64bit'.url 'https://github.com/InstaZDLL/WaveFlow/releases/download/v2.6.0/WaveFlow_2.6.0_windows-x86_64-setup.exe#/dl.7z' 'NSIS setup.exe appends #/dl.7z'
+Assert-Equal $parsedNsis.autoupdate.architecture.'64bit'.url 'https://github.com/InstaZDLL/WaveFlow/releases/download/v$version/WaveFlow_$version_windows-x86_64-setup.exe#/dl.7z' 'NSIS autoupdate appends #/dl.7z'
+Assert-Equal $parsedNsis.bin 'WaveFlow.exe' 'NSIS manifest uses detected app exe for bin'
+Assert-Equal $parsedNsis.shortcuts[0][0] 'WaveFlow.exe' 'NSIS shortcut targets detected app exe'
+Assert-Equal $parsedNsis.shortcuts[0][1] 'WaveFlow' 'NSIS shortcut display name matches'
+
 Write-Host ""
 Write-Host "Tests completed: $($script:passed) passed, $($script:failed) failed."
 if ($script:failed -gt 0) {
